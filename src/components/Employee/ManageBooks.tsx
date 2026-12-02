@@ -11,27 +11,52 @@ export default function ManageBooks() {
   const [loading, setLoading] = useState(false);
   const [hoveredSubmit, setHoveredSubmit] = useState(false);
 
-  const handleAddBook = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !author || !pdfFile || !coverFile) {
-      alert("All fields are required!");
-      return;
-    }
-    setLoading(true);
+const handleAddBook = async (e: React.FormEvent) => {
+  e.preventDefault();
+    
+  console.log("ADD BOOK BUTTON CLICKED");
+
+  if (!title || !author || !pdfFile || !coverFile) {
+    alert("All fields are required!");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
     const formData = new FormData();
     formData.append("title", title);
     formData.append("author", author);
     formData.append("file", pdfFile);
     formData.append("cover", coverFile);
-    const res = await fetch("/api/books", { method: "POST", body: formData });
+
+    const res = await fetch("/api/books", {
+      method: "POST",
+      body: formData,
+    });
+
     const data = await res.json();
-    if (data.error) alert(data.error);
-    else {
-      alert("Book added successfully!");
-      setTitle(""); setAuthor(""); setPdfFile(null); setCoverFile(null);
+
+    if (!res.ok) {
+      console.error("Upload failed:", data);
+      alert(data.error || "Failed to upload book.");
+      return;
     }
+
+    alert("Book added successfully!");
+
+    setTitle("");
+    setAuthor("");
+    setPdfFile(null);
+    setCoverFile(null);
+
+  } catch (error) {
+    console.error("Upload request failed:", error);
+    alert("Something went wrong while uploading the book.");
+  } finally {
     setLoading(false);
-  };
+  }
+};
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
@@ -83,7 +108,7 @@ export default function ManageBooks() {
           accept={accept}
           style={{ display: "none" }}
           onChange={(e) => onChange(e.target.files?.[0] || null)}
-          required
+         
         />
       </label>
     </div>

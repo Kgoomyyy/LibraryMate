@@ -1,25 +1,26 @@
 import { supabase } from "@/lib/supabase";
 
 export async function getBorrowedReport() {
-  try {
-    const { data, error } = await supabase
-      .from("borrowed_books")
-      .select(`
-        id,
-        due_date,
-        users(id, name),
-        books(id, title, author)
-      `)
-      .order("due_date", { ascending: false });
+  const { data, error } = await supabase
+    .from("borrowed_books")
+    .select("*")
+    .limit(10);
 
-    if (error) {
-      console.error("Error fetching borrowed report:", error);
-      return [];
-    }
+  if (error) {
+    console.log("ERROR MESSAGE:", error.message);
+    console.log("ERROR CODE:", error.code);
+    console.log("ERROR DETAILS:", error.details);
+    console.log("ERROR HINT:", error.hint);
 
-    return data || [];
-  } catch (err) {
-    console.error("Unexpected error fetching borrowed report:", err);
-    return [];
+    console.log(
+      "FULL ERROR:",
+      JSON.stringify(error, Object.getOwnPropertyNames(error), 2)
+    );
+
+    throw new Error(error.message);
   }
+
+  console.log("BORROWED BOOKS DATA:", data);
+
+  return data || [];
 }

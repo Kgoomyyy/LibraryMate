@@ -1,17 +1,21 @@
-import NextAuth from "next-auth"
-import GitHub from "next-auth/providers/github"
-import Google from "next-auth/providers/google"
+import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { supabase } from "@/lib/supabase";
 
- 
 export const { auth, handlers, signIn, signOut } = NextAuth({
-  
+  secret: process.env.AUTH_SECRET,
+
+  trustHost: true,
+
+  session: {
+    strategy: "jwt",
+  },
+
   providers: [
     CredentialsProvider({
       name: "Credentials",
-        credentials: {
+      credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
@@ -19,7 +23,6 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        // Fetch the user by email
         const { data: user, error: userError } = await supabase
           .from("users")
           .select("id, email, password, role_id, name")
@@ -28,14 +31,13 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
         if (userError || !user) return null;
 
-        // Verify password
-         const isValid = await bcrypt.compare(
-         credentials.password as string,
-        user.password as string
-         );
+        const isValid = await bcrypt.compare(
+          credentials.password as string,
+          user.password as string
+        );
+
         if (!isValid) return null;
 
-        // 3️⃣ Fetch the role by role_id
         const { data: roleData, error: roleError } = await supabase
           .from("roles")
           .select("role_name")
@@ -44,12 +46,11 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
         if (roleError || !roleData) return null;
 
-        // Return user object to NextAuth
         return {
-          id: user.id,
+          id: String(user.id),
           email: user.email,
           role: roleData.role_name,
-          name: user.name // Use name or fallback to email prefix
+          name: user.name,
         };
       },
     }),
@@ -60,22 +61,16 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
-        token.email = user.email;
-        token.name = user.name; // Optional: set name as email prefix
       }
       return token;
     },
 
     async session({ session, token }) {
-      session.user.id = token.id as string;
-      session.user.role = token.role as string;
-      session.user.email = token.email as string;
-      session.user.name = token.name as string;
-      
+      if (session.user) {
+        session.user.id = token.id as string;
+        session.user.role = token.role as string;
+      }
       return session;
     },
   },
 });
-  
-
-

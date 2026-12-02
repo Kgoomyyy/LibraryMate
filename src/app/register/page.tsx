@@ -1,15 +1,70 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FaBookOpen } from "react-icons/fa";
-import { FiUser, FiMail, FiLock, FiUserPlus } from "react-icons/fi";
+import {
+  FiUser,
+  FiMail,
+  FiLock,
+  FiUserPlus,
+} from "react-icons/fi";
 
-type Role = { id: number; role_name: string };
+// Role type
+type Role = {
+  id: number;
+  role_name: string;
+};
+
+// Input styling
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  padding: "11px 14px 11px 40px",
+  border: "1px solid #FFECB3",
+  borderRadius: 8,
+  fontFamily: "'DM Sans', sans-serif",
+  fontSize: 14,
+  color: "#111",
+  background: "#FFFDF5",
+  outline: "none",
+  boxSizing: "border-box",
+};
+
+// Field component MOVED OUTSIDE RegisterPage
+function Field({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={{ position: "relative" }}>
+      <span
+        style={{
+          position: "absolute",
+          left: 13,
+          top: "50%",
+          transform: "translateY(-50%)",
+          color: "#FFCA28",
+          fontSize: 15,
+          pointerEvents: "none",
+          zIndex: 1,
+        }}
+      >
+        {icon}
+      </span>
+
+      {children}
+    </div>
+  );
+}
 
 export default function RegisterPage() {
   const router = useRouter();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,52 +75,88 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [hoveredBtn, setHoveredBtn] = useState(false);
 
+  // Fetch roles
   useEffect(() => {
-    fetch("/api/roles").then((r) => r.json()).then(setRoles);
+    const fetchRoles = async () => {
+      try {
+        const response = await fetch("/api/roles", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load roles.");
+        }
+
+        const data = await response.json();
+
+        // Support both array and object API responses
+        const rolesData = Array.isArray(data)
+          ? data
+          : data.roles;
+
+        if (!Array.isArray(rolesData)) {
+          throw new Error("Invalid roles response.");
+        }
+
+        setRoles(rolesData);
+
+      } catch (err) {
+        console.error("Roles fetch error:", err);
+        setError("Unable to load roles. Please refresh the page.");
+      }
+    };
+
+    fetchRoles();
   }, []);
 
+  // Register user
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (roleId === "") {
+      setError("Please select a role.");
       return;
     }
 
     setLoading(true);
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role_id: roleId }),
-    });
-    const data = await res.json();
-    if (!res.ok) setError(data.error || "Registration failed");
-    else router.push("/login");
-    setLoading(false);
-  };
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    padding: "11px 14px 11px 40px",
-    border: "1px solid #FFECB3",
-    borderRadius: 8,
-    fontFamily: "'DM Sans', sans-serif",
-    fontSize: 14,
-    color: "#111",
-    background: "#FFFDF5",
-    outline: "none",
-    boxSizing: "border-box",
-  };
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          role_id: roleId,
+        }),
+      });
 
-  const Field = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
-    <div style={{ position: "relative" }}>
-      <span style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "#FFCA28", fontSize: 15, pointerEvents: "none", zIndex: 1 }}>
-        {icon}
-      </span>
-      {children}
-    </div>
-  );
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Registration failed.");
+        return;
+      }
+
+      router.push("/login");
+
+    } catch (err) {
+      console.error("Registration error:", err);
+      setError("Something went wrong. Please try again.");
+
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <main
@@ -80,14 +171,42 @@ export default function RegisterPage() {
         fontFamily: "'DM Sans', sans-serif",
       }}
     >
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap');`}</style>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap');
+      `}</style>
 
       {/* Brand */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 32 }}>
-        <div style={{ width: 40, height: 40, background: "linear-gradient(135deg, #FFCA28, #FFB300)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(255,180,0,0.3)" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 32,
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            background: "linear-gradient(135deg, #FFCA28, #FFB300)",
+            borderRadius: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 4px 12px rgba(255,180,0,0.3)",
+          }}
+        >
           <FaBookOpen style={{ fontSize: 18, color: "#111" }} />
         </div>
-        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, color: "#111" }}>
+
+        <span
+          style={{
+            fontFamily: "'Playfair Display', serif",
+            fontSize: 22,
+            fontWeight: 700,
+            color: "#111",
+          }}
+        >
           LibraryMate
         </span>
       </div>
@@ -105,21 +224,50 @@ export default function RegisterPage() {
         }}
       >
         {/* Card header */}
-        <div style={{ background: "#111", padding: "20px 28px", borderBottom: "4px solid #FFCA28" }}>
-          <h1 style={{ margin: 0, fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: "#fff" }}>
+        <div
+          style={{
+            background: "#111",
+            padding: "20px 28px",
+            borderBottom: "4px solid #FFCA28",
+          }}
+        >
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: "'Playfair Display', serif",
+              fontSize: 20,
+              fontWeight: 700,
+              color: "#fff",
+            }}
+          >
             Create Account
           </h1>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "rgba(255,255,255,0.4)" }}>
+
+          <p
+            style={{
+              margin: "4px 0 0",
+              fontSize: 12,
+              color: "rgba(255,255,255,0.4)",
+            }}
+          >
             Fill in your details to get started
           </p>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={{ padding: 28, display: "flex", flexDirection: "column", gap: 14 }}>
-
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            padding: 28,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
           {/* Full Name */}
           <Field icon={<FiUser />}>
             <input
+              type="text"
               placeholder="Full Name"
               style={inputStyle}
               value={name}
@@ -172,18 +320,36 @@ export default function RegisterPage() {
               cursor: "pointer",
             }}
             value={roleId}
-            onChange={(e) => setRoleId(Number(e.target.value))}
+            onChange={(e) =>
+              setRoleId(
+                e.target.value === ""
+                  ? ""
+                  : Number(e.target.value)
+              )
+            }
             required
           >
             <option value="">Select a role</option>
+
             {roles.map((role) => (
-              <option key={role.id} value={role.id}>{role.role_name}</option>
+              <option key={role.id} value={role.id}>
+                {role.role_name}
+              </option>
             ))}
           </select>
 
           {/* Error */}
           {error && (
-            <p style={{ margin: 0, fontSize: 12, color: "#c62828", fontWeight: 500 }}>⚠ {error}</p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 12,
+                color: "#c62828",
+                fontWeight: 500,
+              }}
+            >
+              ⚠ {error}
+            </p>
           )}
 
           {/* Submit */}
@@ -197,7 +363,11 @@ export default function RegisterPage() {
               padding: "11px 0",
               borderRadius: 8,
               border: "none",
-              background: loading ? "#ccc" : hoveredBtn ? "#FFB300" : "linear-gradient(135deg, #FFCA28, #FFB300)",
+              background: loading
+                ? "#ccc"
+                : hoveredBtn
+                ? "#FFB300"
+                : "linear-gradient(135deg, #FFCA28, #FFB300)",
               color: "#111",
               fontFamily: "'DM Sans', sans-serif",
               fontSize: 14,
@@ -218,9 +388,22 @@ export default function RegisterPage() {
       </div>
 
       {/* Login link */}
-      <p style={{ marginTop: 20, fontSize: 13, color: "#888" }}>
+      <p
+        style={{
+          marginTop: 20,
+          fontSize: 13,
+          color: "#888",
+        }}
+      >
         Already have an account?{" "}
-        <Link href="/login" style={{ color: "#FFB300", fontWeight: 600, textDecoration: "none" }}>
+        <Link
+          href="/login"
+          style={{
+            color: "#FFB300",
+            fontWeight: 600,
+            textDecoration: "none",
+          }}
+        >
           Login
         </Link>
       </p>

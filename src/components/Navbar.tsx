@@ -81,9 +81,7 @@ export default function Navbar() {
         >
           {[
             { href: "/", label: "Home", icon: <FiHome /> },
-            { href: "/about", label: "About", icon: <FiInfo /> },
-            { href: "/contact", label: "Contact", icon: <FiMail /> },
-          ].map(({ href, label, icon }) => (
+                   ].map(({ href, label, icon }) => (
             <li key={label}>
               <Link
                 href={href}

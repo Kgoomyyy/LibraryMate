@@ -16,26 +16,39 @@ export default function LoginPage() {
   const [hoveredBtn, setHoveredBtn] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError("");
+  setLoading(true);
 
+  try {
     const res = await signIn("credentials", {
       redirect: false,
       email,
       password,
     });
 
-    if (res?.error) {
+    if (res?.error || !res?.ok) {
+      setError("Invalid email or password");
       toast.error("Invalid email or password");
-    } else {
-      toast.success("Login successful!");
-      router.push("/login");
+      return;
     }
 
+    toast.success("Login successful!");
+
+    // Let the browser navigate to login again.
+    // Middleware will detect the session and redirect by role.
+    window.location.href = "/login";
+
+  } catch (err) {
+    console.error("Login failed:", err);
+    toast.error("Something went wrong. Please try again.");
+  } finally {
     setLoading(false);
-  };
+  }
+};
+
 
   const inputStyle: React.CSSProperties = {
     width: "100%",

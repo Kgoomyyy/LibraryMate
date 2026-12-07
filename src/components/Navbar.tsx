@@ -114,34 +114,6 @@ export default function Navbar() {
             </li>
           ))}
 
-          {/* Login — styled as amber CTA */}
-          <li style={{ marginLeft: 8 }}>
-            <Link
-              href="/login"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 18px",
-                borderRadius: 8,
-                background: "linear-gradient(135deg, #FFCA28, #FFB300)",
-                color: "#111",
-                textDecoration: "none",
-                fontSize: 14,
-                fontWeight: 700,
-                transition: "opacity 0.18s",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.opacity = "0.85";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.opacity = "1";
-              }}
-            >
-              <FiLogIn />
-              Login
-            </Link>
-          </li>
         </ul>
       </div>
     </nav>
